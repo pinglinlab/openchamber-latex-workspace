@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LaTeX / Overleaf</title>
+<style>
+html,body{height:100%;margin:0;background:var(--oc-bg,#fafafa);color:var(--oc-fg,#222);font-family:var(--oc-font,Arial,sans-serif);font-size:13px}*{box-sizing:border-box}[hidden]{display:none!important}button,input,select{font:inherit;color:inherit;background:var(--oc-bg,#fff);border:1px solid var(--oc-border,#ccc);border-radius:5px;padding:5px 8px}button{cursor:pointer}button[aria-pressed=true]{background:var(--oc-primary,#305ed8);color:#fff}button:disabled{opacity:.45;cursor:default}#workspace{height:100%;display:flex;flex-direction:column}.toolbar{padding:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--oc-border,#ddd)}.settings{padding:6px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.settings label{display:flex;align-items:center;gap:5px}#main{width:150px}#status{color:var(--oc-muted,#666);font-size:12px}#content{flex:1;min-height:100px;overflow:hidden}#source{height:100%}#preview{height:100%;overflow:auto;background:#e5e5e5;text-align:center;padding:12px}.preview-page{display:grid;place-items:center;width:var(--preview-page-width,100%);max-width:var(--preview-page-max-width,1200px);aspect-ratio:1/1.414;margin:0 auto 12px;background:#fff;color:#555;box-shadow:0 1px 5px #0003}.preview-page:last-child{margin-bottom:0}.preview-page img{display:block;width:100%;height:auto}details{border-top:1px solid var(--oc-border,#ddd);padding:7px 9px}summary{cursor:pointer}pre{white-space:pre-wrap;word-break:break-word;font:12px Consolas,monospace;max-height:210px;overflow:auto}#empty{padding:18px;color:var(--oc-muted,#666)}#remote-project{max-width:95%}.remote-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+body{display:flex;flex-direction:column}#workspace{flex:1;min-height:0;height:auto}#remote{max-height:40vh;overflow:auto;flex:none}
+#content.split{display:grid;grid-template-columns:minmax(0,var(--ratio,50%)) 10px minmax(0,1fr);grid-template-rows:100%}
+#source,#preview{min-width:0;min-height:0}
+#divider{cursor:col-resize;touch-action:none;background:linear-gradient(90deg,transparent 40%,var(--oc-border,#aaa) 40% 60%,transparent 60%)}
+#divider:hover,#divider:focus{background:var(--oc-primary,#305ed8)}
+.preview-page{position:relative;min-width:0;grid-template-columns:100%;overflow:hidden}
+.preview-page img{user-select:none;touch-action:pan-x pan-y pinch-zoom}
+.hit{position:absolute;left:0;right:0;height:1.5em;background:#ffbf0055;border-left:4px solid #ee9500;pointer-events:none;transform:translateY(-65%);animation:fade 2.6s forwards}
+.hit:after{content:'';position:absolute;left:var(--point);width:10px;height:10px;top:30%;border-radius:50%;background:#e77811}
+@keyframes fade{70%{opacity:1}100%{opacity:0}}
+#workspace:fullscreen{background:var(--oc-bg,#fff);height:100vh}
+#jump{color:var(--oc-primary,#305ed8)}
+#workspace.compact .settings,#workspace.compact details,#workspace.compact+#remote{display:none}</style>
+</head>
+<body>
+<div id="empty">Open a .tex file in Files to edit and preview it. Overleaf access is available below.</div>
+<div id="workspace" hidden>
+ <div class="toolbar"><button id="code" aria-pressed="true">Code</button><button id="preview-button" aria-pressed="false">Preview</button><button id="split" aria-pressed="false">Split</button><button id="jump" title="Code to PDF (Ctrl+Enter) · Double-click PDF to return">⇄ Sync</button><button id="full" title="Full screen" aria-label="Full screen">⛶</button><button id="save">Save</button><button id="compile">Recompile</button><select id="zoom" aria-label="Preview zoom"><option value="fit">Fit width</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select><span id="status">Ready</span></div>
+ <div class="settings"><label><input id="auto" type="checkbox" checked>Auto preview (saves after pause)</label><label title="In Split, follow the selected source line"><input id="follow" type="checkbox">Follow cursor</label><label>Main <input id="main" placeholder="Auto-detect" title="Path relative to the project"></label><select id="compiler" aria-label="Compiler"><option value="auto">Auto compiler</option><option value="xelatex">XeLaTeX</option><option value="pdflatex">pdfLaTeX</option></select></div>
+ <div id="content"><div id="source"></div><div id="divider" hidden tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize panes"></div><div id="preview" role="region" aria-label="PDF preview" tabindex="0" hidden></div></div>
+ <details><summary>Compile log</summary><pre id="log"></pre></details>
+</div>
+<details id="remote"><summary>Overleaf sync</summary><div class="remote-actions"><button id="remote-login">Sign in on host computer</button><button id="remote-load">Load projects</button><select id="remote-project" aria-label="Overleaf project"><option value="">Select Overleaf project</option></select></div><div class="remote-actions"><button id="remote-import">Import to new folder</button><button id="remote-plan">Review upload</button><button id="remote-sync" disabled>Upload reviewed changes</button></div><pre id="remote-status">Sign in on the host computer before loading projects. Local previews work independently.</pre></details>
+<script src="main.js"></script>
+</body></html>
