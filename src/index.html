@@ -4,30 +4,142 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LaTeX / Overleaf</title>
 <style>
-html,body{height:100%;margin:0;background:var(--oc-bg,#fafafa);color:var(--oc-fg,#222);font-family:var(--oc-font,Arial,sans-serif);font-size:13px}*{box-sizing:border-box}[hidden]{display:none!important}button,input,select{font:inherit;color:inherit;background:var(--oc-bg,#fff);border:1px solid var(--oc-border,#ccc);border-radius:5px;padding:5px 8px}button{cursor:pointer}button[aria-pressed=true]{background:var(--oc-primary,#305ed8);color:#fff}button:disabled{opacity:.45;cursor:default}#workspace{height:100%;display:flex;flex-direction:column}.toolbar{padding:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--oc-border,#ddd)}.settings{padding:6px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.settings label{display:flex;align-items:center;gap:5px}#main{width:150px}#status{color:var(--oc-muted,#666);font-size:12px}#content{flex:1;min-height:100px;overflow:hidden}#source{height:100%}#preview{height:100%;overflow:auto;background:#e5e5e5;text-align:center;padding:12px}.preview-page{display:grid;place-items:center;width:var(--preview-page-width,100%);max-width:var(--preview-page-max-width,1200px);aspect-ratio:1/1.414;margin:0 auto 12px;background:#fff;color:#555;box-shadow:0 1px 5px #0003}.preview-page:last-child{margin-bottom:0}.preview-page img{display:block;width:100%;height:auto}details{border-top:1px solid var(--oc-border,#ddd);padding:7px 9px}summary{cursor:pointer}pre{white-space:pre-wrap;word-break:break-word;font:12px Consolas,monospace;max-height:210px;overflow:auto}#empty{padding:18px;color:var(--oc-muted,#666)}#remote-project{max-width:95%}.remote-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+/* Design notes: the panel is a proofing desk. Chrome stays quiet and inherits the host theme (--oc-*);
+   the PDF pages are always white paper on a desk tinted from the host background;
+   the only loud thing is the highlighter mark that answers a sync jump. */
+:root{
+  --bg:var(--oc-bg,#fbfbfa);--fg:var(--oc-fg,#1f2328);--muted:var(--oc-muted,#656d76);
+  --line:var(--oc-border,#d8dce0);--accent:var(--oc-primary,#2f55d4);
+  --raised:color-mix(in srgb,var(--bg) 95%,var(--fg));
+  --desk:color-mix(in srgb,var(--bg) 86%,var(--fg));
+  --ok:#2a9d62;--warn:#d98a00;--bad:#d64545;
+  --ui:var(--oc-font,system-ui,"Segoe UI Variable Text","Segoe UI",sans-serif);
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:13px/1.4 var(--ui);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid transparent;border-radius:6px;background:transparent;white-space:nowrap}
+button:hover:not(:disabled){background:var(--raised);border-color:var(--line)}
+button:active:not(:disabled){transform:translateY(.5px)}
+button:disabled{opacity:.4;cursor:default}
+button svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=text],input:not([type]),select{height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
+.icon{width:28px;padding:0;justify-content:center}
 
-body{display:flex;flex-direction:column}#workspace{flex:1;min-height:0;height:auto}#remote{max-height:40vh;overflow:auto;flex:none}
-#content.split{display:grid;grid-template-columns:minmax(0,var(--ratio,50%)) 10px minmax(0,1fr);grid-template-rows:100%}
-#source,#preview{min-width:0;min-height:0}
-#divider{cursor:col-resize;touch-action:none;background:linear-gradient(90deg,transparent 40%,var(--oc-border,#aaa) 40% 60%,transparent 60%)}
-#divider:hover,#divider:focus{background:var(--oc-primary,#305ed8)}
-.preview-page{position:relative;min-width:0;grid-template-columns:100%;overflow:hidden}
-.preview-page img{user-select:none;touch-action:pan-x pan-y pinch-zoom}
-.hit{position:absolute;left:0;right:0;height:1.5em;background:#ffbf0055;border-left:4px solid #ee9500;pointer-events:none;transform:translateY(-65%);animation:fade 2.6s forwards}
-.hit:after{content:'';position:absolute;left:var(--point);width:10px;height:10px;top:30%;border-radius:50%;background:#e77811}
-@keyframes fade{70%{opacity:1}100%{opacity:0}}
-#workspace:fullscreen{background:var(--oc-bg,#fff);height:100vh}
-#jump{color:var(--oc-primary,#305ed8)}
-#workspace.compact .settings,#workspace.compact details,#workspace.compact+#remote{display:none}</style>
+#empty{margin:auto;max-width:34ch;padding:24px;text-align:center;color:var(--muted);line-height:1.55}
+#empty strong{display:block;color:var(--fg);font-size:15px;font-weight:600;margin-bottom:4px}
+
+#workspace{flex:1;min-height:0;display:flex;flex-direction:column}
+#workspace:fullscreen{background:var(--bg);height:100vh}
+
+/* toolbar */
+.toolbar{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.seg{display:inline-flex;padding:2px;gap:2px;border:1px solid var(--line);border-radius:8px;background:var(--raised)}
+.seg button{height:24px;padding:0 10px;border-radius:6px}
+.seg button:hover:not(:disabled){background:transparent;border-color:transparent;color:var(--fg)}
+.seg button[aria-pressed=true]{background:var(--bg);border-color:var(--line);box-shadow:0 1px 2px #0002;font-weight:600}
+.seg button[aria-pressed=false]{color:var(--muted)}
+.spacer{flex:1}
+#jump{color:var(--accent);font-weight:600}
+#jump:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+#compile{background:var(--accent);color:#fff;font-weight:600}
+#compile:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,#000);border-color:transparent}
+#save{border-color:var(--line)}
+#zoom{width:auto}
+#state{display:inline-flex;align-items:center;gap:7px;max-width:34ch;color:var(--muted);font-size:12px;min-width:0}
+#state i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+#state[data-state=busy] i{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+#state[data-state=warn] i{background:var(--warn)}
+#state[data-state=error] i{background:var(--bad)}
+#state[data-state=error]{color:var(--bad)}
+#status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes pulse{50%{opacity:.25}}
+
+/* options row */
+.settings{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--raised)}
+.settings label{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.settings label:has(input:checked){color:var(--fg)}
+#main{width:170px;font-family:var(--mono);font-size:12px}
+#options[aria-expanded=true]{background:var(--raised);border-color:var(--line)}
+
+/* panes */
+#content{flex:1;min-height:80px;overflow:hidden;position:relative}
+#content.split{display:grid;grid-template-columns:minmax(0,var(--ratio,50%)) 9px minmax(0,1fr);grid-template-rows:100%}
+#source,#preview{height:100%;min-width:0;min-height:0}
+#preview{overflow:auto;background:var(--desk);padding:20px 16px;text-align:center}
+#divider{cursor:col-resize;touch-action:none;border-left:1px solid var(--line);border-right:1px solid var(--line);background:var(--raised);position:relative}
+#divider:after{content:"";position:absolute;left:50%;top:50%;width:3px;height:28px;margin:-14px 0 0 -1.5px;border-radius:2px;background:var(--line)}
+#divider:hover:after,#divider:focus-visible:after{background:var(--accent)}
+#divider:focus-visible{outline-offset:-2px}
+
+/* PDF pages: paper on the desk */
+.preview-page{position:relative;display:grid;place-items:center;grid-template-columns:100%;min-width:0;overflow:hidden;
+  width:var(--preview-page-width,100%);max-width:var(--preview-page-max-width,1200px);aspect-ratio:1/1.414;
+  margin:0 auto 18px;background:#fff;color:#777;box-shadow:0 0 0 1px #0000001a,0 6px 18px -6px #0000004d;border-radius:2px}
+.preview-page:last-child{margin-bottom:0}
+.preview-page:after{content:attr(data-label);position:absolute;right:8px;bottom:6px;font:11px var(--ui);color:#8a8f96;pointer-events:none}
+.preview-page img{display:block;width:100%;height:auto;user-select:none;touch-action:pan-x pan-y pinch-zoom}
+.preview-page>button{color:#333}
+.hit{position:absolute;left:0;right:0;height:1.55em;background:#ffd23f66;border-left:4px solid #f0a000;pointer-events:none;transform:translateY(-65%);animation:fade 2.6s forwards;mix-blend-mode:multiply}
+.hit:after{content:"";position:absolute;left:var(--point);top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#f0a000;box-shadow:0 0 0 4px #f0a00033}
+@keyframes fade{65%{opacity:1}100%{opacity:0}}
+
+/* bottom dock: compile log + Overleaf */
+#dock{border-top:1px solid var(--line);background:var(--bg)}
+#dock nav{display:flex;gap:2px;padding:3px 6px}
+#dock nav button{height:26px;color:var(--muted)}
+#dock nav button[aria-expanded=true]{color:var(--fg);background:var(--raised);border-color:var(--line)}
+#tab-log[data-failed=true]:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.panel{padding:8px 12px 12px;max-height:38vh;overflow:auto;border-top:1px solid var(--line)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12px/1.5 var(--mono);color:var(--fg)}
+#log{max-height:none;color:var(--muted)}
+.remote-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.remote-actions button{border-color:var(--line)}
+#remote-project{max-width:100%;min-width:200px}
+#remote-sync{background:var(--accent);color:#fff;border-color:transparent;font-weight:600}
+#remote-sync:disabled{background:transparent;color:var(--muted);border-color:var(--line);font-weight:400}
+#remote-status:empty{display:none}
+#remote-status{padding:8px 10px;border:1px dashed var(--line);border-radius:6px;background:var(--raised);color:var(--muted)}
+
+#workspace.compact .settings,#workspace.compact #dock{display:none}
+@media (max-width:640px){.toolbar{gap:6px}.btn-label{display:none}#state{order:9;flex-basis:100%;max-width:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
 </head>
 <body>
-<div id="empty">Open a .tex file in Files to edit and preview it. Overleaf access is available below.</div>
+<div id="empty"><strong>No LaTeX file open</strong>Select a .tex file in Files to edit and preview it here. Overleaf sync is in the panel below the editor.</div>
 <div id="workspace" hidden>
- <div class="toolbar"><button id="code" aria-pressed="true">Code</button><button id="preview-button" aria-pressed="false">Preview</button><button id="split" aria-pressed="false">Split</button><button id="jump" title="Code to PDF (Ctrl+Enter) · Double-click PDF to return">⇄ Sync</button><button id="full" title="Full screen" aria-label="Full screen">⛶</button><button id="save">Save</button><button id="compile">Recompile</button><select id="zoom" aria-label="Preview zoom"><option value="fit">Fit width</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select><span id="status">Ready</span></div>
- <div class="settings"><label><input id="auto" type="checkbox" checked>Auto preview (saves after pause)</label><label title="In Split, follow the selected source line"><input id="follow" type="checkbox">Follow cursor</label><label>Main <input id="main" placeholder="Auto-detect" title="Path relative to the project"></label><select id="compiler" aria-label="Compiler"><option value="auto">Auto compiler</option><option value="xelatex">XeLaTeX</option><option value="pdflatex">pdfLaTeX</option></select></div>
+ <div class="toolbar" role="toolbar" aria-label="Editor">
+  <div class="seg" role="group" aria-label="View"><button id="code" aria-pressed="true">Code</button><button id="split" aria-pressed="false">Split</button><button id="preview-button" aria-pressed="false">Preview</button></div>
+  <button id="jump" title="Scroll the PDF to the cursor line and mark it. Ctrl+Enter only marks. Double-click the PDF to return to code."><svg viewBox="0 0 16 16"><path d="M2 5h9M8 2l3 3-3 3M14 11H5M8 8l-3 3 3 3"/></svg><span id="jump-label">Sync to PDF</span></button>
+  <span class="spacer"></span>
+  <span id="state" data-state="ok" role="status" aria-live="polite"><i></i><span id="status">Ready</span></span>
+  <select id="zoom" aria-label="Preview zoom"><option value="fit">Fit width</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
+  <button id="options" class="icon" aria-expanded="false" aria-controls="settings" title="Options" aria-label="Options"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/></svg></button>
+  <button id="full" class="icon" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  <button id="save" title="Save (writes the .tex file)"><svg viewBox="0 0 16 16"><path d="M3 2h8l2 2v10H3zM5 2v4h5V2M5 14v-4h6v4"/></svg><span class="btn-label">Save</span></button>
+  <button id="compile" title="Rebuild and write the PDF next to the main document"><svg viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2v3h-3"/></svg><span class="btn-label">Recompile</span></button>
+ </div>
+ <div class="settings" id="settings" hidden>
+  <label><input id="auto" type="checkbox" checked>Auto preview</label>
+  <label title="In Split, follow the selected source line"><input id="follow" type="checkbox">Follow cursor</label>
+  <label>Main document <input id="main" placeholder="auto-detect" title="Path relative to the project"></label>
+  <label>Compiler <select id="compiler" aria-label="Compiler"><option value="auto">Auto</option><option value="xelatex">XeLaTeX</option><option value="pdflatex">pdfLaTeX</option></select></label>
+ </div>
  <div id="content"><div id="source"></div><div id="divider" hidden tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize panes"></div><div id="preview" role="region" aria-label="PDF preview" tabindex="0" hidden></div></div>
- <details><summary>Compile log</summary><pre id="log"></pre></details>
+ <div id="dock">
+  <nav aria-label="Panels"><button id="tab-log" aria-expanded="false" aria-controls="panel-log">Compile log</button><button id="tab-remote" aria-expanded="false" aria-controls="panel-remote">Overleaf sync</button></nav>
+  <section class="panel" id="panel-log" hidden><pre id="log">No compile output yet.</pre></section>
+  <section class="panel" id="panel-remote" hidden>
+   <div class="remote-actions"><button id="remote-login">Sign in on host computer</button><button id="remote-load">Load projects</button><select id="remote-project" aria-label="Overleaf project"><option value="">Select Overleaf project</option></select></div>
+   <div class="remote-actions"><button id="remote-import">Import to new folder</button><button id="remote-plan">Review upload</button><button id="remote-sync" disabled>Upload reviewed changes</button></div>
+   <pre id="remote-status">Sign in on the host computer before loading projects. Local previews work independently.</pre>
+  </section>
+ </div>
 </div>
-<details id="remote"><summary>Overleaf sync</summary><div class="remote-actions"><button id="remote-login">Sign in on host computer</button><button id="remote-load">Load projects</button><select id="remote-project" aria-label="Overleaf project"><option value="">Select Overleaf project</option></select></div><div class="remote-actions"><button id="remote-import">Import to new folder</button><button id="remote-plan">Review upload</button><button id="remote-sync" disabled>Upload reviewed changes</button></div><pre id="remote-status">Sign in on the host computer before loading projects. Local previews work independently.</pre></details>
 <script src="main.js"></script>
 </body></html>

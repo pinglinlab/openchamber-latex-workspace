@@ -2,6 +2,19 @@
 
 Edit a LaTeX document next to your OpenChamber chat. Jump from a source line to the rendered page, or double-click a paragraph to get back to the code. Compilation runs on your Windows host. Overleaf is optional.
 
+![Split view: Sync to PDF highlights the page location of the cursor line](docs/screenshots/split.png)
+
+<table>
+<tr>
+<td width="55%"><img src="docs/screenshots/preview.png" alt="Preview mode with continuous pages"></td>
+<td width="45%" valign="top"><img src="docs/screenshots/overleaf.png" alt="Overleaf sync panel"></td>
+</tr>
+<tr>
+<td align="center">Preview shows the compiled pages as continuous paper.</td>
+<td align="center">Overleaf sync opens as a panel below the editor.</td>
+</tr>
+</table>
+
 ## Install on Windows
 
 Tested with Node.js 24, Python 3.11, a per-user MiKTeX installation and OpenChamber Web with the file editor and guest service APIs. Install Git, Node.js, Python and MiKTeX first. Check that MiKTeX includes pdfLaTeX, XeLaTeX and SyncTeX. Install the packages and fonts your documents need in MiKTeX Console.
@@ -27,7 +40,8 @@ In OpenChamber, go to **Settings → Extensions**, add the local folder containi
 | Action | Result |
 | --- | --- |
 | Code / Preview / Split | Switch between editing, continuous page scrolling and side-by-side panes. Drag the divider to resize. |
-| Ctrl + Enter or Ctrl + click in code | Reveal and highlight the corresponding PDF location. |
+| Sync to PDF button | Scroll the PDF to the page of the cursor line and highlight it. |
+| Ctrl + Enter or Ctrl + click in code | Highlight the corresponding PDF location without scrolling. |
 | Double-click or double-tap the PDF | Select the matching source line. For a different included file, open the filename shown in the message. |
 | Follow cursor | Follow the selected source line in Split. Off by default. |
 | Full screen | Expand the editor when permitted. In a restricted frame use the host file panel's expand control. |
