@@ -1,9 +1,10 @@
 import { connectHost, createFileSaveTracker } from '@openchamber/sdk';
 import { applyHostReady } from '@openchamber/sdk/ui';
 import { EditorState, Compartment } from '@codemirror/state';
-import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view';
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { StreamLanguage, syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
+import { StreamLanguage, syntaxHighlighting, HighlightStyle } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
 
 const host = connectHost({ requestTimeoutMs: 60000 });
@@ -15,6 +16,7 @@ const log = element<HTMLPreElement>('log');
 const main = element<HTMLInputElement>('main');
 const auto = element<HTMLInputElement>('auto');
 const compiler = element<HTMLSelectElement>('compiler');
+const stateDot = element<HTMLSpanElement>('state');
 const remoteStatus = element<HTMLPreElement>('remote-status');
 const projectSelect = element<HTMLSelectElement>('remote-project');
 let directory: string | null = null;
@@ -35,6 +37,15 @@ let planGeneration = 0;
 let displayedRevision = '';
 let generation = 0;
 const readOnly = new Compartment();
+// Token colours are mixed from the host theme so they stay readable in light and dark.
+const mix = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, var(--oc-fg, #1f2328))`;
+const latexStyle = HighlightStyle.define([
+  { tag: [t.keyword, t.tagName], color: mix('#2f6fe0', 70) },
+  { tag: [t.atom, t.meta, t.attributeName], color: mix('#1f9d78', 70) },
+  { tag: [t.string, t.number, t.bracket], color: mix('#a050c8', 65) },
+  { tag: t.comment, color: 'var(--oc-muted, #656d76)', fontStyle: 'italic' },
+  { tag: t.invalid, color: '#d64545' },
+]);
 
 async function call(path: string, body?: object, query?: Record<string, string>) {
   const response = await host.serviceRequest({ path, method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined, query });
@@ -55,17 +66,42 @@ async function remoteCall(path: string, body: object) {
   throw new Error('Operation is still running. Check Overleaf before retrying.');
 }
 
+// Colour the status dot from the message so every existing status update stays a one-liner.
+new MutationObserver(() => {
+  const text = status.textContent || '';
+  stateDot.dataset.state = /compiling|loading/i.test(text) ? 'busy'
+    : /unsaved/i.test(text) ? 'warn'
+    : /fail|error|needs|before|wait|unavailable|open |select/i.test(text) ? 'error' : 'ok';
+  status.title = text;
+}).observe(status, { childList: true, characterData: true, subtree: true });
+
+function toggle(button: HTMLElement, panel: HTMLElement, open?: boolean) {
+  const next = open ?? panel.hidden;
+  panel.hidden = !next;
+  button.setAttribute('aria-expanded', String(next));
+  editor.requestMeasure();
+}
+const dockPanels: [string, string][] = [['tab-log', 'panel-log'], ['tab-remote', 'panel-remote']];
+for (const [tab, panel] of dockPanels) {
+  element(tab).onclick = () => {
+    const opening = element(panel).hidden;
+    for (const [t, p] of dockPanels) toggle(element(t), element(p), false);
+    if (opening) toggle(element(tab), element(panel), true);
+  };
+}
+element('options').onclick = () => toggle(element('options'), element('settings'));
+
 function notify(error: unknown) {
   status.textContent = error instanceof Error ? error.message : String(error);
 }
 
 const editor = new EditorView({
   parent: source,
-  state: EditorState.create({ extensions: [lineNumbers(), history(), drawSelection(), highlightActiveLine(),
-    keymap.of([{key:'Mod-Enter',run:()=>{void jump();return true}},...defaultKeymap, ...historyKeymap]), StreamLanguage.define(stex), syntaxHighlighting(defaultHighlightStyle),
+  state: EditorState.create({ extensions: [lineNumbers(), highlightActiveLineGutter(), history(), drawSelection(), highlightActiveLine(),
+    keymap.of([{key:'Mod-Enter',run:()=>{void jump();return true}},...defaultKeymap, ...historyKeymap]), StreamLanguage.define(stex), syntaxHighlighting(latexStyle),
     EditorView.lineWrapping, readOnly.of(EditorState.readOnly.of(false)),
     EditorView.theme({ '&': { height: '100%', color: 'var(--oc-fg)', backgroundColor: 'var(--oc-bg)' },
-      '.cm-scroller': { fontFamily: 'Consolas, monospace', fontSize: '13px' }, '.cm-gutters': { backgroundColor: 'var(--oc-bg)', color: 'var(--oc-muted)', borderRight: '1px solid var(--oc-border)' } }),
+      '.cm-scroller': { fontFamily: '"Cascadia Code", "JetBrains Mono", Consolas, monospace', fontSize: '13px', lineHeight: '1.65' }, '.cm-content': { padding: '10px 0' }, '.cm-line': { padding: '0 12px' }, '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--oc-primary, #2f55d4) 8%, transparent)' }, '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--oc-fg)' }, '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--oc-primary, #2f55d4) 25%, transparent) !important' }, '.cm-gutters': { backgroundColor: 'var(--oc-bg)', color: 'var(--oc-muted)', borderRight: '1px solid var(--oc-border)' } }),
     EditorView.updateListener.of(update => {
       if (!muted && (update.selectionSet || update.docChanged)) scheduleFollow();
       if (!update.docChanged || muted) return;
@@ -138,6 +174,7 @@ function renderPages() {
     if (job.sizes?.[index]) page.style.aspectRatio = job.sizes[index].join('/');
     page.dataset.job = job.id;
     page.dataset.number = String(index);
+    page.dataset.label = `${index + 1} / ${job.pages}`;
     return page;
   });
   preview.replaceChildren(...pages);
@@ -151,7 +188,8 @@ async function showJob(next: any) {
   if(changed && !working)scheduleFollow();
   status.textContent = next.status === 'compiling' ? 'Compiling…'
     : next.error || next.saveError || (next.savedPdf ? `Saved ${next.savedPdf}` : 'Preview up to date');
-  log.textContent = next.log || '';
+  log.textContent = next.log || 'No compile output yet.';
+  element('tab-log').dataset.failed = String(next.status === 'error');
   if (viewMode !== 'code') renderPages();
 }
 
@@ -190,7 +228,7 @@ function mode(value:string, refresh=true) {
   content.classList.toggle('split',value==='split');
   for(const [id,v] of [['code','code'],['preview-button','preview'],['split','split']])
     element(id).setAttribute('aria-pressed',String(value===v));
-  element('jump').textContent=value==='preview'?'← Code':'Sync → PDF';
+  element('jump-label').textContent=value==='preview'?'Back to code':'Sync to PDF';
   if(value!=='code'){renderPages();if(refresh)void compile(false,false,true)}
   if(value!=='preview')editor.requestMeasure();
 }
@@ -213,13 +251,13 @@ divider.onkeydown=e=>{
   }
 };
 element('split').onclick=()=>mode('split');
-if(!document.fullscreenEnabled)element('full').title='Focus · For full screen use ⛶ in the file header';
+if(!document.fullscreenEnabled)element('full').title='Focus mode (full screen is in the file header)';
 element('full').onclick=async()=>{
   if(!document.fullscreenEnabled){
     const compact=element('workspace').classList.toggle('compact');
-    element('full').textContent=compact?'Exit focus':'⛶';
-    element('full').title=compact?'Exit focus':'Focus · Use the expand icon in the file header for full screen';
-    status.textContent=compact?'For full screen, click ⛶ in the file header.':'Ready';
+    element('full').setAttribute('aria-pressed',String(compact));
+    element('full').title=compact?'Exit focus mode':'Focus mode (full screen is in the file header)';
+    status.textContent=compact?'Focus mode. Use the expand icon in the file header for full screen.':'Ready';
     editor.requestMeasure();return;
   }
   try{
@@ -227,7 +265,7 @@ element('full').onclick=async()=>{
     else await element('workspace').requestFullscreen();
   }catch{status.textContent='Use the expand icon in the OpenChamber file header to maximize this panel.'}
 };
-document.onfullscreenchange=()=>{element('full').textContent=document.fullscreenElement?'Exit full screen':'⛶';editor.requestMeasure()};
+document.onfullscreenchange=()=>{element('full').title=document.fullscreenElement?'Exit full screen':'Full screen';editor.requestMeasure()};
 function scheduleFollow(){
   clearTimeout(followTimer);
   if(!reverse && follow.checked && viewMode==='split')

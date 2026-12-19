@@ -51,7 +51,8 @@
   },
   "scripts": {
     "build": "esbuild src/editor.ts --bundle --format=iife --platform=browser --minify --outfile=dist/editor/main.js && node -e \"require('node:fs').copyFileSync('src/index.html','dist/editor/index.html')\"",
-    "test": "node smoke.mjs"
+    "test": "node smoke.mjs",
+    "screenshots": "node demo/shoot.mjs"
   },
   "repository": "github:rping0310/openchamber-latex-workspace",
   "license": "MIT"
