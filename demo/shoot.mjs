@@ -1,4 +1,4 @@
-// Builds the editor against demo/mock-sdk.ts and writes README screenshots to docs/screenshots.
+// Builds the editor against demo/mock-sdk.ts and writes mock-host screenshots to dist/screenshots.
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist', 'demo');
-const shots = path.join(root, 'docs', 'screenshots');
+const shots = path.join(root, 'dist', 'screenshots');
 await mkdir(out, { recursive: true }); await mkdir(shots, { recursive: true });
 await build({ entryPoints: [path.join(root, 'src/editor.ts')], bundle: true, format: 'iife', platform: 'browser', outfile: path.join(out, 'main.js'),
   alias: { '@openchamber/sdk/ui': path.join(root, 'demo/mock-sdk.ts'), '@openchamber/sdk': path.join(root, 'demo/mock-sdk.ts') } });
