@@ -42,7 +42,8 @@ In OpenChamber, go to **Settings → Extensions**, add the local folder containi
 | Action | Result |
 | --- | --- |
 | Code / Preview / Split | Switch between editing, continuous page scrolling and side-by-side panes. Drag the divider to resize. |
-| Ctrl + Enter or Ctrl + click in code | Reveal and highlight the corresponding PDF location. |
+| Sync to PDF button | Scroll the PDF to the page of the cursor line and highlight it. |
+| Ctrl + Enter or Ctrl + click in code | Highlight the corresponding PDF location without scrolling. |
 | Double-click or double-tap the PDF | Select the matching source line. For a different included file, open the filename shown in the message. |
 | Follow cursor | Follow the selected source line in Split. Off by default. |
 | Full screen | Expand the editor when permitted. In a restricted frame use the host file panel's expand control. |

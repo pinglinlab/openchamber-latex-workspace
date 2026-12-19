@@ -98,7 +98,7 @@ function notify(error: unknown) {
 const editor = new EditorView({
   parent: source,
   state: EditorState.create({ extensions: [lineNumbers(), highlightActiveLineGutter(), history(), drawSelection(), highlightActiveLine(),
-    keymap.of([{key:'Mod-Enter',run:()=>{void jump();return true}},...defaultKeymap, ...historyKeymap]), StreamLanguage.define(stex), syntaxHighlighting(latexStyle),
+    keymap.of([{key:'Mod-Enter',run:()=>{void jump(undefined,false,undefined,false);return true}},...defaultKeymap, ...historyKeymap]), StreamLanguage.define(stex), syntaxHighlighting(latexStyle),
     EditorView.lineWrapping, readOnly.of(EditorState.readOnly.of(false)),
     EditorView.theme({ '&': { height: '100%', color: 'var(--oc-fg)', backgroundColor: 'var(--oc-bg)' },
       '.cm-scroller': { fontFamily: '"Cascadia Code", "JetBrains Mono", Consolas, monospace', fontSize: '13px', lineHeight: '1.65' }, '.cm-content': { padding: '10px 0' }, '.cm-line': { padding: '0 12px' }, '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--oc-primary, #2f55d4) 8%, transparent)' }, '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--oc-fg)' }, '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--oc-primary, #2f55d4) 25%, transparent) !important' }, '.cm-gutters': { backgroundColor: 'var(--oc-bg)', color: 'var(--oc-muted)', borderRight: '1px solid var(--oc-border)' } }),
@@ -283,7 +283,8 @@ function selectLine(line:number){
   }finally{reverse=false}
 }
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
-async function jump(line?:number,passive=false,point?:{page:number,x:number,y:number}){
+// reveal=false (shortcuts) only draws the marker; reveal=true (button, Follow cursor) also scrolls the PDF to it.
+async function jump(line?:number,passive=false,point?:{page:number,x:number,y:number},reveal=true){
   clearTimeout(followTimer);
   const ticket=++seq,ctx=generation,ver=liveVersion;
   const current=()=>ticket===seq&&ctx===generation&&ver===liveVersion;
@@ -315,10 +316,11 @@ async function jump(line?:number,passive=false,point?:{page:number,x:number,y:nu
     const marker=document.createElement('span');
     marker.className='hit';marker.style.top=hit.y*100+'%';marker.style.setProperty('--point',hit.x*100+'%');
     page.append(marker);
+    setTimeout(()=>marker.remove(),2700);
+    if(!reveal)return;
     const a=page.getBoundingClientRect(),b=preview.getBoundingClientRect();
     preview.scrollTop+=a.top-b.top+a.height*hit.y-b.height/2;
     preview.scrollLeft+=a.left-b.left+a.width*hit.x-b.width/2;
-    setTimeout(()=>marker.remove(),2700);
   }catch(e){if(current()&&!passive)notify(e)}
 }
 element('jump').onclick=()=>{
@@ -331,7 +333,7 @@ element('jump').onclick=()=>{
 source.addEventListener('click',e=>{
   if(!e.ctrlKey&&!e.metaKey)return;
   const pos=editor.posAtCoords({x:e.clientX,y:e.clientY});
-  if(pos!==null)void jump(editor.state.doc.lineAt(pos).number);
+  if(pos!==null)void jump(editor.state.doc.lineAt(pos).number,false,undefined,false);
 });
 function back(img:HTMLImageElement,x:number,y:number){
   const r=img.getBoundingClientRect();
