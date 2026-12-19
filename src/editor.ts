@@ -319,8 +319,8 @@ async function jump(line?:number,passive=false,point?:{page:number,x:number,y:nu
     setTimeout(()=>marker.remove(),2700);
     if(!reveal)return;
     const a=page.getBoundingClientRect(),b=preview.getBoundingClientRect();
-    preview.scrollTop+=a.top-b.top+a.height*hit.y-b.height/2;
-    preview.scrollLeft+=a.left-b.left+a.width*hit.x-b.width/2;
+    // One call: separate scrollTop/scrollLeft writes cancel each other's smooth animation.
+    preview.scrollBy({top:a.top-b.top+a.height*hit.y-b.height/2,left:a.left-b.left+a.width*hit.x-b.width/2,behavior:'instant' as ScrollBehavior});
   }catch(e){if(current()&&!passive)notify(e)}
 }
 element('jump').onclick=()=>{

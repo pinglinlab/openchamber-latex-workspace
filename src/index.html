@@ -70,7 +70,7 @@ input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
 #content{flex:1;min-height:80px;overflow:hidden;position:relative}
 #content.split{display:grid;grid-template-columns:minmax(0,var(--ratio,50%)) 9px minmax(0,1fr);grid-template-rows:100%}
 #source,#preview{height:100%;min-width:0;min-height:0}
-#preview{overflow:auto;background:var(--desk);padding:20px 16px;text-align:center;scroll-behavior:smooth}
+#preview{overflow:auto;background:var(--desk);padding:20px 16px;text-align:center}
 #divider{cursor:col-resize;touch-action:none;border-left:1px solid var(--line);border-right:1px solid var(--line);background:var(--raised);position:relative}
 #divider:after{content:"";position:absolute;left:50%;top:50%;width:3px;height:28px;margin:-14px 0 0 -1.5px;border-radius:2px;background:var(--line)}
 #divider:hover:after,#divider:focus-visible:after{background:var(--accent)}
@@ -107,7 +107,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12px/1.5 var(--mono
 
 #workspace.compact .settings,#workspace.compact #dock{display:none}
 @media (max-width:640px){.toolbar{gap:6px}.btn-label{display:none}#state{order:9;flex-basis:100%;max-width:none}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
